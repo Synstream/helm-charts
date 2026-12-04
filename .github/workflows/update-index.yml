@@ -53,11 +53,13 @@ jobs:
           ls -lh .cr-release-packages/
 
       - name: Update repository index
+        env:
+          FORCE_REBUILD: ${{ inputs.force-rebuild }}
         run: |
           cd gh-pages
           
           # Move packages to gh-pages if needed
-          if [ "${{ inputs.force-rebuild }}" == "true" ]; then
+          if [ "$FORCE_REBUILD" == "true" ]; then
             echo "🔄 Force rebuilding index..."
             rm -f index.yaml
           fi
@@ -69,6 +71,9 @@ jobs:
           cat index.yaml
 
       - name: Commit and push changes
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
         run: |
           cd gh-pages
           
@@ -80,8 +85,8 @@ jobs:
             git commit -m "Update Helm repository index
 
             Updated: $(date -u +"%Y-%m-%d %H:%M:%S UTC")
-            Trigger: ${{ github.event_name }}
-            Actor: ${{ github.actor }}"
+            Trigger: $EVENT_NAME
+            Actor: $ACTOR"
             
             git push origin gh-pages
             echo "✅ Index updated and pushed"
