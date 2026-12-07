@@ -1,0 +1,12 @@
+# Trivy findings reviewed and accepted, each with a reason and an expiry date.
+# Trivy reads this file when it runs from the repository root.
+
+# KSV-0109 "ConfigMap with secrets" on the ConfigMap synstream-auth-config
+# (charts/synstream-console-project and charts/synstream-console,
+# templates/auth-configmap.yaml). False positive: the check matches the word
+# TOKEN in the keys JWT_ACCESS_TOKEN_DURATION and JWT_REFRESH_TOKEN_DURATION.
+# Both hold a number of seconds ("86400", "604800"), not a secret; the signing key
+# itself comes from a Secret. This file cannot limit an entry to one path, so
+# read every new ConfigMap key in these charts by eye until the expiry date.
+# Approved 7 Dec 2026.
+KSV-0109 exp:2027-03-03
