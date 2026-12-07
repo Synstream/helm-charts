@@ -1,0 +1,37 @@
+# Trivy settings findings reviewed and accepted, each limited to the files it was
+# reviewed for, with a reason and an expiry date. Run Trivy with
+#   --ignorefile .trivyignore.yaml
+# from the repository root. (A plain .trivyignore cannot limit an entry to a file.)
+misconfigurations:
+  # False positive: the check reads the word TOKEN in the keys
+  # JWT_ACCESS_TOKEN_DURATION and JWT_REFRESH_TOKEN_DURATION as a secret. Both
+  # hold a number of seconds; the signing key comes from a Secret.
+  # Approved 7 Dec 2026.
+  - id: KSV-0109
+    paths:
+      - "charts/synstream-console-project/templates/auth-configmap.yaml"
+      - "charts/synstream-console/templates/auth-configmap.yaml"
+    expired_at: 2027-03-03
+    statement: JWT duration keys, not secrets
+
+  # The operator creates, for every pipeline, the Secret that carries its audit
+  # token, and the pipeline's Service and Ingress. Accepted 7 Dec 2026.
+  - id: KSV-0041
+    paths:
+      - "charts/synstream-operator/templates/rbac.yaml"
+    expired_at: 2027-03-03
+    statement: operator writes the per-pipeline audit Secret
+  - id: KSV-0056
+    paths:
+      - "charts/synstream-operator/templates/rbac.yaml"
+    expired_at: 2027-03-03
+    statement: operator creates each pipeline's Service and Ingress
+
+  # The auth service lists Secrets so the console can offer them by name in the
+  # pipeline forms; Kubernetes has no "names only" permission. The service
+  # removes the values before answering. Accepted 7 Dec 2026.
+  - id: KSV-0041
+    paths:
+      - "charts/synstream-console-project/templates/auth-rbac.yaml"
+    expired_at: 2027-03-03
+    statement: list only, values removed by the auth service
