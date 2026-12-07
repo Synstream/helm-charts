@@ -53,6 +53,8 @@ podSecurityContext:
 # Container security context
 securityContext:
   allowPrivilegeEscalation: false
+  # The manager writes no files.
+  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL

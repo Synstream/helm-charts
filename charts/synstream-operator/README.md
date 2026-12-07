@@ -40,8 +40,8 @@ helm install synstream-operator roots-innovation/synstream-operator
 | `serviceAccount.name` | Custom service account name | `""` |
 | `podAnnotations` | Annotations to add to operator pods | `{}` |
 | `podLabels` | Labels to add to operator pods | `{}` |
-| `podSecurityContext` | Pod-level security context | `{}` |
-| `securityContext` | Container-level security context | `{}` |
+| `podSecurityContext` | Pod-level security context | non-root (uid 65532), default seccomp profile |
+| `securityContext` | Container-level security context | no privilege escalation, all capabilities dropped, read-only root file system (`/tmp` is an emptyDir, for the metrics server's certificate) |
 | `resources` | Resource limits and requests | `{}` |
 | `livenessProbe.httpGet.path` | Liveness probe path | `/healthz` |
 | `livenessProbe.httpGet.port` | Liveness probe port | `8081` |

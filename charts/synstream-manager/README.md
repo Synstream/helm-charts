@@ -46,8 +46,8 @@ helm install synstream-manager roots-innovation/synstream-manager
 | `serviceAccount.name` | Custom service account name | `""` |
 | `rbac.create` | Create RBAC resources | `true` |
 | `rbac.rules` | Custom RBAC rules | See values.yaml |
-| `podSecurityContext` | Pod-level security context | `{}` |
-| `securityContext` | Container-level security context | `{}` |
+| `podSecurityContext` | Pod-level security context | non-root (uid 65532), default seccomp profile |
+| `securityContext` | Container-level security context | no privilege escalation, all capabilities dropped, read-only root file system |
 | `resources.limits.cpu` | CPU limit | `500m` |
 | `resources.limits.memory` | Memory limit | `512Mi` |
 | `resources.requests.cpu` | CPU request | `100m` |

@@ -89,6 +89,9 @@ podSecurityContext:
 # Container-level security context
 securityContext:
   allowPrivilegeEscalation: false
+  # The only write is the metrics server's self-signed certificate, under /tmp
+  # (an emptyDir, see volumes below).
+  readOnlyRootFilesystem: true
   capabilities:
     drop:
       - ALL
@@ -131,7 +134,9 @@ readinessProbe:
 #   - name: secret-volume
 #     secret:
 #       secretName: operator-secrets
-volumes: []
+volumes:
+  - name: tmp
+    emptyDir: {}
 
 # Additional volume mounts for the operator container
 # Example:
@@ -142,7 +147,9 @@ volumes: []
 #   - name: secret-volume
 #     mountPath: /etc/secrets
 #     readOnly: true
-volumeMounts: []
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
 
 # Metrics and monitoring configuration
 metrics:

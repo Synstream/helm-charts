@@ -60,6 +60,8 @@ console:
 
   securityContext:
     allowPrivilegeEscalation: false
+    # Writes go to emptyDir volumes only (see the deployment template).
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
@@ -92,6 +94,8 @@ nginx:
 
   securityContext:
     allowPrivilegeEscalation: false
+    # Writes go to emptyDir volumes only: cache, /run (pid file) and /tmp.
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
@@ -199,7 +203,8 @@ auth:
     runAsNonRoot: true
     runAsUser: 1001
     allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: false
+    # Writes go to the data volume and to /tmp (an emptyDir).
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL
@@ -269,6 +274,8 @@ ai:
 
   securityContext:
     allowPrivilegeEscalation: false
+    # Writes go to emptyDir volumes only (see the deployment template).
+    readOnlyRootFilesystem: true
     capabilities:
       drop:
         - ALL

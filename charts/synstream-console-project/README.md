@@ -14,14 +14,12 @@ This is an umbrella chart that deploys all SynStream components:
 - **ai**: AI CopilotKit backend service with multiple LLM provider support
 
 ### Backend Services - Deployments (stateless)
-- **k8s-resource**: Kubernetes resource management service (requires ClusterRole)
-- **reverse-proxy**: Reverse proxy service for external API routing
 - **nginx**: API gateway and routing (LoadBalancer by default)
 
 ### Additional Resources
 - **ingress**: Optional Ingress resource for external access
 - ConfigMaps for each service
-- ServiceAccounts and RBAC (ClusterRole for k8s-resource)
+- ServiceAccounts and RBAC (a ClusterRole for the auth service, limited to the calls it makes; see Security Considerations)
 - Persistent storage for StatefulSets
 
 ## Installation
@@ -50,8 +48,6 @@ helm install synstream-console roots-innovation/synstream-console \
 helm install synstream-console roots-innovation/synstream-console \
   --set auth.enabled=false \
   --set ai.enabled=false \
-  --set k8sResource.enabled=false \
-  --set reverseProxy.enabled=false \
   --set nginx.enabled=true \
   --set console.enabled=true
 ```
@@ -164,31 +160,6 @@ helm install synstream-console roots-innovation/synstream-console -f custom-valu
 | `ai.resources.limits.cpu` | CPU limit | `1000m` |
 | `ai.resources.limits.memory` | Memory limit | `1Gi` |
 
-### K8s Resource Service (Deployment)
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `k8sResource.enabled` | Enable k8s resource service | `true` |
-| `k8sResource.replicaCount` | Number of replicas | `2` |
-| `k8sResource.image.tag` | Image tag | `poc` |
-| `k8sResource.service.port` | Service port | `8080` |
-| `k8sResource.rbac.create` | Create ClusterRole and binding | `true` |
-| `k8sResource.resources.limits.cpu` | CPU limit | `500m` |
-| `k8sResource.resources.limits.memory` | Memory limit | `512Mi` |
-
-⚠️ **Security Note**: The k8s-resource service requires **ClusterRole** with extensive permissions to manage Kubernetes resources cluster-wide. Review security implications before deployment.
-
-### Reverse Proxy Service (Deployment)
-
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `reverseProxy.enabled` | Enable reverse proxy service | `true` |
-| `reverseProxy.replicaCount` | Number of replicas | `2` |
-| `reverseProxy.image.tag` | Image tag | `poc` |
-| `reverseProxy.service.port` | Service port | `8090` |
-| `reverseProxy.resources.limits.cpu` | CPU limit | `500m` |
-| `reverseProxy.resources.limits.memory` | Memory limit | `512Mi` |
-
 ### Ingress
 
 | Parameter | Description | Default |
@@ -220,8 +191,6 @@ Each component is labeled with `synstream.io/workload-type` for easy identificat
 - **Deployments** (stateless):
   - `synstream-console-vite`
   - `synstream-nginx`
-  - `synstream-k8s-resource`
-  - `synstream-reverse-proxy`
 
 - **StatefulSets** (with persistent storage):
   - `synstream-auth` (1Gi)
@@ -271,13 +240,49 @@ Before deploying to production, ensure you:
        openai0ApiKey: "your-actual-api-key"
    ```
 
-3. **Review RBAC Permissions**: The k8s-resource service has ClusterRole with extensive permissions
+3. **Keep the images and the chart from the same release**: the security defaults below rely on the
+   console and auth images of the same release (the console image writes `site-config.js` to `/tmp`; an older
+   console image writes into its web root and does not start on a read-only root file system)
 
 4. **Enable TLS/HTTPS**: Configure Ingress with TLS certificates
 
 5. **Configure ImagePullSecrets**: For private container registry access
 
 6. **Adjust Resource Limits**: Based on your workload requirements
+
+### Security defaults
+
+Every workload in this chart runs with:
+
+- `allowPrivilegeEscalation: false`, all Linux capabilities dropped, and the default seccomp profile.
+- A read-only root file system. Writes go to `emptyDir` volumes only: `/tmp` for auth, ai and the console, plus
+  `/var/cache/nginx` for the console, and `/var/cache/nginx`, `/run` and `/tmp` for the nginx gateway. auth keeps
+  its database on the `data` volume.
+- A non-root user, enforced (`runAsNonRoot`) for auth, ai and the console. The nginx gateway uses the stock
+  nginx image, which starts as root and switches to the `nginx` user; it keeps only the capabilities that
+  start-up needs (`CHOWN`, `DAC_OVERRIDE`, `SETGID`, `SETUID`, `NET_BIND_SERVICE`).
+
+### The auth service's ClusterRole
+
+The auth service's `/api/v2/k8s/resources` routes take the kind from the request, so its ClusterRole is what
+limits them. It holds only the calls the console makes:
+
+| API group | Resources | Verbs | Used for |
+|-----------|-----------|-------|----------|
+| core | nodes, secrets, configmaps, persistentvolumeclaims | list | Node addresses and the names offered in the pipeline forms |
+| networking.k8s.io | ingressclasses | list | Ingress class choice |
+| storage.k8s.io | storageclasses | list | Storage class choice |
+| apps | deployments | delete | Restarting a pipeline (the operator creates it again) |
+| synstream.rtsinv.com | flows | get, list, create, update, delete | Pipelines |
+| synstream.rtsinv.com | licenses | get, list, update | The licence (the installer creates it) |
+
+The service itself reads a namespaced kind only inside a project (with no namespace it answers 403
+`PROJECT_SCOPED`) and returns Secrets without their values. Anything else asked of these routes, such as
+creating a ConfigMap or a ClusterRole, is refused by Kubernetes.
+
+Trivy still reports `KSV-0041` on this role, because it lists Secrets. That result was reviewed and accepted; it
+is recorded with its reason and expiry in `.trivyignore.yaml` at the repository root
+(`trivy fs --ignorefile .trivyignore.yaml .`).
 
 ## Common Operations
 
@@ -288,9 +293,7 @@ Enable only specific components:
 ```bash
 # Only frontend + nginx + auth
 helm install synstream-console roots-innovation/synstream-console \
-  --set ai.enabled=false \
-  --set k8sResource.enabled=false \
-  --set reverseProxy.enabled=false
+  --set ai.enabled=false
 ```
 
 ### Scaling Services
@@ -298,8 +301,8 @@ helm install synstream-console roots-innovation/synstream-console \
 ```bash
 # Scale stateless deployments
 helm upgrade synstream-console roots-innovation/synstream-console \
-  --set k8sResource.replicaCount=5 \
-  --set reverseProxy.replicaCount=3 \
+  --set console.replicaCount=3 \
+  --set nginx.replicaCount=2 \
   --reuse-values
 ```
 
@@ -357,7 +360,6 @@ kubectl logs -l app.kubernetes.io/instance=synstream-console --all-containers=tr
 # Specific component
 kubectl logs -l app=synstream-auth -f
 kubectl logs -l app=synstream-connection -f
-kubectl logs -l app=synstream-k8s-resource -f
 ```
 
 ### Check Storage

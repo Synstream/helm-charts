@@ -5,51 +5,33 @@ metadata:
   labels:
     {{- include "synstream.componentLabels" (dict "name" "synstream-auth" "workloadType" "statefulset" "Chart" .Chart "Release" .Release) | nindent 4 }}
 rules:
-# Core resources
+# Only the calls the auth service makes. Its /k8s/resources routes take the kind
+# from the request, so this role is what limits them. The console uses:
+#
+# Lists shown in the console forms: node addresses, and the Secrets, ConfigMaps,
+# volume claims, ingress classes and storage classes a pipeline can refer to.
 - apiGroups: [""]
-  resources:
-  - pods
-  - services
-  - configmaps
-  - secrets
-  - persistentvolumeclaims
-  - serviceaccounts
-  - namespaces
-  - nodes
-  - endpoints
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-
-# Apps resources
-- apiGroups: ["apps"]
-  resources:
-  - deployments
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-
-# Networking resources
+  resources: ["nodes", "secrets", "configmaps", "persistentvolumeclaims"]
+  verbs: ["list"]
 - apiGroups: ["networking.k8s.io"]
-  resources:
-  - ingresses
-  - ingressclasses
-  - networkpolicies
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
-
-# Storage resources
+  resources: ["ingressclasses"]
+  verbs: ["list"]
 - apiGroups: ["storage.k8s.io"]
-  resources:
-  - storageclasses
-  - volumeattachments
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  resources: ["storageclasses"]
+  verbs: ["list"]
 
-# Custom Resource Definitions
-- apiGroups: ["apiextensions.k8s.io"]
-  resources:
-  - customresourcedefinitions
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+# Restarting a pipeline deletes its Deployment; the operator creates it again.
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["delete"]
 
-# All other API groups (for CRDs and custom resources)
-- apiGroups: ["*"]
-  resources: ["*"]
-  verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+# Pipelines, and the licence (the installer creates it; the console updates it).
+- apiGroups: ["synstream.rtsinv.com"]
+  resources: ["flows"]
+  verbs: ["get", "list", "create", "update", "delete"]
+- apiGroups: ["synstream.rtsinv.com"]
+  resources: ["licenses"]
+  verbs: ["get", "list", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

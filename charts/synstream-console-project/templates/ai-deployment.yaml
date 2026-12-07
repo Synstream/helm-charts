@@ -54,6 +54,8 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
           {{- if .Values.ai.livenessProbe }}
           livenessProbe:
             {{- toYaml .Values.ai.livenessProbe | nindent 12 }}
@@ -64,6 +66,8 @@ spec:
           {{- end }}
       volumes:
         - name: data
+          emptyDir: {}
+        - name: tmp
           emptyDir: {}
       {{- with .Values.ai.nodeSelector }}
       nodeSelector:
