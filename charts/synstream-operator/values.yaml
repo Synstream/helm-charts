@@ -78,25 +78,20 @@ podAnnotations: {}
 #   team: platform
 podLabels: {}
 
-# Pod-level security context
-# Example:
-# podSecurityContext:
-#   runAsNonRoot: true
-#   runAsUser: 65532
-#   fsGroup: 65532
-podSecurityContext: {}
+# Pod-level security context. The operator image runs as user 65532.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
 
 # Container-level security context
-# Example:
-# securityContext:
-#   allowPrivilegeEscalation: false
-#   capabilities:
-#     drop:
-#     - ALL
-#   readOnlyRootFilesystem: true
-#   runAsNonRoot: true
-#   runAsUser: 65532
-securityContext: {}
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
 
 # Resource limits and requests for the operator container
 # Example:

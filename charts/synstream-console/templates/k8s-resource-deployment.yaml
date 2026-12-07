@@ -26,6 +26,10 @@ spec:
       {{- if .Values.k8sResource.serviceAccount.create }}
       serviceAccountName: {{ include "synstream.componentServiceAccountName" (dict "component" .Values.k8sResource "name" "k8s-resource") }}
       {{- end }}
+      {{- with .Values.k8sResource.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: synstream-k8s-resource
           image: "{{ include "synstream.componentImageURL" (dict "component" .Values.k8sResource "global" .Values.global "defaultName" "synstream-k8s-resource") }}:{{ include "synstream.componentImageTag" (dict "component" .Values.k8sResource "default" "poc") }}"

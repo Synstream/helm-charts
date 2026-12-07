@@ -29,8 +29,16 @@ spec:
       {{- if .Values.console.serviceAccount.create }}
       serviceAccountName: {{ include "synstream.componentServiceAccountName" (dict "component" .Values.console "name" "console-vite") }}
       {{- end }}
+      {{- with .Values.console.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: synstream-console-vite
+          {{- with .Values.console.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ include "synstream.componentImageURL" (dict "component" .Values.console "global" .Values.global "defaultName" "synstream-console-vite") }}:{{ include "synstream.componentImageTag" (dict "component" .Values.console "default" "poc") }}"
           imagePullPolicy: {{ include "synstream.componentImagePullPolicy" (dict "component" .Values.console "global" .Values.global) }}
           ports:

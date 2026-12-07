@@ -26,6 +26,10 @@ spec:
       {{- if .Values.reverseProxy.serviceAccount.create }}
       serviceAccountName: {{ include "synstream.componentServiceAccountName" (dict "component" .Values.reverseProxy "name" "reverse-proxy") }}
       {{- end }}
+      {{- with .Values.reverseProxy.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: synstream-reverse-proxy
           image: "{{ include "synstream.componentImageURL" (dict "component" .Values.reverseProxy "global" .Values.global "defaultName" "synstream-reverse-proxy") }}:{{ include "synstream.componentImageTag" (dict "component" .Values.reverseProxy "default" "poc") }}"

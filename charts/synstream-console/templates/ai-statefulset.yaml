@@ -27,8 +27,16 @@ spec:
       {{- if .Values.ai.serviceAccount.create }}
       serviceAccountName: {{ include "synstream.componentServiceAccountName" (dict "component" .Values.ai "name" "ai") }}
       {{- end }}
+      {{- with .Values.ai.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: synstream-ai
+          {{- with .Values.ai.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ include "synstream.componentImageURL" (dict "component" .Values.ai "global" .Values.global "defaultName" "synstream-ai") }}:{{ include "synstream.componentImageTag" (dict "component" .Values.ai "default" "poc") }}"
           imagePullPolicy: {{ include "synstream.componentImagePullPolicy" (dict "component" .Values.ai "global" .Values.global) }}
           ports:

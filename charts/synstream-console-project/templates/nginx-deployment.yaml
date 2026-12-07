@@ -23,8 +23,16 @@ spec:
       imagePullSecrets:
         {{- include "synstream.imagePullSecrets" . | nindent 8 }}
       {{- end }}
+      {{- with .Values.nginx.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       containers:
         - name: nginx
+          {{- with .Values.nginx.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           image: "{{ include "synstream.componentImageURL" (dict "component" .Values.nginx "global" .Values.global "defaultName" "nginx") }}:{{ include "synstream.componentImageTag" (dict "component" .Values.nginx "default" "latest") }}"
           imagePullPolicy: {{ include "synstream.componentImagePullPolicy" (dict "component" .Values.nginx "global" .Values.global) }}
           ports:
