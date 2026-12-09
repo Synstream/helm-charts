@@ -13,6 +13,8 @@ spec:
   template:
     metadata:
       annotations:
+        # nginx reads its config only at start: restart the pod when it changes.
+        checksum/config: {{ .Values.nginx.config.defaultConf | sha256sum }}
         {{- with .Values.nginx.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

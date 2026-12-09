@@ -125,6 +125,8 @@ nginx:
       server {
           listen 80;
           server_name _;
+          # Do not tell clients which nginx version answers.
+          server_tokens off;
           
           location /api/v2 {
               proxy_pass http://synstream-auth:8080;
@@ -135,6 +137,10 @@ nginx:
           }
           
           location / {
+              # The auth API sets its own security headers; these cover the
+              # console pages and files. SAMEORIGIN: nothing embeds the console.
+              add_header X-Content-Type-Options "nosniff" always;
+              add_header X-Frame-Options "SAMEORIGIN" always;
               proxy_pass http://synstream-console-project:80;
               proxy_set_header Host $host;
               proxy_set_header X-Real-IP $remote_addr;
